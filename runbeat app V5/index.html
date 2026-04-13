@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Runbeat</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#111214">
+    <link rel="apple-touch-icon" href="icons/icon-192x192.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg:         #111214;
+            --surface:    #1c1e22;
+            --surface2:   #25282e;
+            --border:     #2e3138;
+            --amber:      #f5a623;
+            --amber-dim:  rgba(245,166,35,0.12);
+            --amber-glow: rgba(245,166,35,0.25);
+            --red:        #e05252;
+            --red-dim:    rgba(224,82,82,0.12);
+            --text:       #eaeaea;
+            --muted:      #6b7280;
+            --display:    'Rajdhani', sans-serif;
+            --body:       'DM Sans', sans-serif;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: var(--body);
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 16px 40px;
+        }
+
+        /* ── HEADER ── */
+        header {
+            width: 100%;
+            max-width: 420px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        .app-title {
+            font-family: var(--display);
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--amber);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+        /* Mode toggle pill */
+        .mode-pill {
+            display: flex;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 3px;
+            gap: 3px;
+        }
+        .mode-pill button {
+            background: none; border: none; cursor: pointer;
+            color: var(--muted);
+            font-family: var(--body);
+            font-size: 0.75rem;
+            font-weight: 500;
+            padding: 5px 12px;
+            border-radius: 999px;
+            transition: all 0.2s;
+        }
+        .mode-pill button.active {
+            background: var(--amber);
+            color: #000;
+            font-weight: 600;
+        }
+
+        /* ── CARD ── */
+        .card {
+            width: 100%;
+            max-width: 420px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 22px 20px;
+            margin-bottom: 14px;
+        }
+
+        /* ── MAIN DISPLAY ── */
+        .display-card {
+            text-align: center;
+            background: var(--bg);
+            padding: 20px 20px 16px;
+        }
+
+        .spm-live {
+            font-family: var(--display);
+            font-size: 4.5rem;
+            font-weight: 700;
+            line-height: 1;
+            color: var(--amber);
+            letter-spacing: 1px;
+            transition: color 0.3s;
+        }
+        .spm-live.dim { color: var(--muted); }
+        .spm-label {
+            font-family: var(--body);
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: var(--muted);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-top: 2px;
+            margin-bottom: 14px;
+        }
+
+        .timer-display {
+            font-family: var(--display);
+            font-size: 2.2rem;
+            font-weight: 600;
+            color: var(--text);
+            letter-spacing: 2px;
+        }
+        .timer-label {
+            font-size: 0.65rem;
+            color: var(--muted);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-top: 2px;
+            margin-bottom: 14px;
+        }
+
+        /* Progress bar */
+        .progress-wrap {
+            height: 3px;
+            background: var(--surface2);
+            border-radius: 999px;
+            overflow: hidden;
+            margin-top: 4px;
+        }
+        .progress-bar {
+            height: 100%;
+            background: var(--amber);
+            border-radius: 999px;
+            width: 0%;
+            transition: width 0.9s linear;
+            opacity: 0.6;
+        }
+        .progress-bar.active { opacity: 1; }
+
+        /* Segment info pill */
+        .segment-info {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            margin-top: 10px;
+            font-size: 0.72rem;
+            color: var(--muted);
+        }
+        .seg-dot {
+            width: 5px; height: 5px; border-radius: 50%;
+            background: var(--muted);
+            display: inline-block;
+        }
+        .seg-dot.current { background: var(--amber); }
+
+        /* ── PACE CALC (Free mode) ── */
+        .pace-display {
+            font-family: var(--display);
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: var(--text);
+            letter-spacing: 1px;
+        }
+        .pace-label {
+            font-size: 0.65rem;
+            color: var(--muted);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-top: 2px;
+        }
+
+        /* ── FREE MODE ── */
+        .free-spm-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            margin: 8px 0;
+        }
+        .spm-nudge {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-family: var(--display);
+            font-size: 1.4rem;
+            font-weight: 600;
+            width: 44px; height: 44px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: background 0.15s;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .spm-nudge:active { background: var(--amber-dim); }
+        .free-spm-val {
+            font-family: var(--display);
+            font-size: 2.8rem;
+            font-weight: 700;
+            color: var(--amber);
+            min-width: 80px;
+            text-align: center;
+        }
+
+        /* ── SEGMENT LIST ── */
+        .section-title {
+            font-size: 0.68rem;
+            font-weight: 500;
+            color: var(--muted);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+        .segment-list {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            max-height: 240px;
+            overflow-y: auto;
+            padding-right: 2px;
+            scrollbar-width: thin;
+            scrollbar-color: var(--border) transparent;
+        }
+        .segment-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 8px;
+            align-items: center;
+            padding: 6px 8px;
+            border-radius: 10px;
+            border: 1px solid transparent;
+            transition: border-color 0.2s, background 0.2s;
+        }
+        .segment-row.active-seg {
+            border-color: var(--amber);
+            background: var(--amber-dim);
+        }
+        .input-group { display: flex; flex-direction: column; gap: 2px; }
+        .input-label {
+            font-size: 0.58rem;
+            color: var(--muted);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            padding-left: 4px;
+        }
+        .seg-input {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            color: var(--text);
+            font-family: var(--display);
+            font-size: 1.05rem;
+            font-weight: 600;
+            padding: 8px 10px;
+            text-align: center;
+            width: 100%;
+            transition: border-color 0.2s;
+        }
+        .seg-input:focus { outline: none; border-color: var(--amber); }
+        .seg-input::placeholder { color: var(--muted); font-weight: 500; }
+        .del-btn {
+            background: var(--red-dim);
+            border: 1px solid transparent;
+            border-radius: 7px;
+            color: var(--red);
+            width: 32px; height: 32px;
+            cursor: pointer;
+            font-size: 1rem;
+            display: flex; align-items: center; justify-content: center;
+            align-self: flex-end;
+            margin-bottom: 1px;
+            transition: background 0.2s;
+        }
+        .del-btn:hover { background: rgba(224,82,82,0.22); }
+        .add-seg-btn {
+            width: 100%;
+            margin-top: 8px;
+            padding: 9px;
+            background: none;
+            border: 1px dashed var(--border);
+            border-radius: 9px;
+            color: var(--muted);
+            font-family: var(--body);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: border-color 0.2s, color 0.2s;
+        }
+        .add-seg-btn:hover { border-color: var(--amber); color: var(--amber); }
+
+        /* ── PACE ESTIMATOR ── */
+        .pace-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .pace-box {
+            background: var(--surface2);
+            border-radius: 10px;
+            padding: 12px;
+            text-align: center;
+        }
+        .pace-val {
+            font-family: var(--display);
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--amber);
+        }
+        .pace-desc {
+            font-size: 0.63rem;
+            color: var(--muted);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-top: 3px;
+        }
+        .stride-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 10px;
+            padding: 10px 12px;
+            background: var(--surface2);
+            border-radius: 10px;
+        }
+        .stride-label { font-size: 0.78rem; color: var(--muted); }
+        .stride-input {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            font-family: var(--display);
+            font-size: 1rem;
+            font-weight: 600;
+            width: 64px;
+            padding: 5px 8px;
+            text-align: center;
+        }
+        .stride-input:focus { outline: none; border-color: var(--amber); }
+
+        /* ── PLAN MANAGER ── */
+        .plan-slots {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .slot-btn {
+            flex: 1;
+            padding: 9px 4px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            color: var(--muted);
+            font-family: var(--display);
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+        }
+        .slot-btn .slot-num { font-size: 1.1rem; }
+        .slot-btn .slot-name {
+            font-family: var(--body);
+            font-size: 0.6rem;
+            font-weight: 400;
+            color: var(--muted);
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .slot-btn.filled { border-color: #3b4050; color: var(--text); }
+        .slot-btn.filled .slot-name { color: var(--muted); }
+        .slot-btn.selected {
+            border-color: var(--amber);
+            background: var(--amber-dim);
+            color: var(--amber);
+        }
+        .slot-btn.selected .slot-name { color: var(--amber); opacity: 0.8; }
+        .plan-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .plan-btn {
+            padding: 10px;
+            border-radius: 9px;
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            color: var(--text);
+            font-family: var(--body);
+            font-size: 0.82rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .plan-btn.primary {
+            background: var(--amber);
+            border-color: var(--amber);
+            color: #000;
+            font-weight: 600;
+        }
+        .plan-btn:hover:not(.primary) { border-color: var(--muted); }
+        .plan-btn.primary:hover { opacity: 0.9; }
+
+        /* ── CONTROLS ── */
+        .controls-card {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            padding: 16px 20px;
+        }
+        .ctrl-btn {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--muted);
+            width: 52px; height: 52px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .ctrl-btn:hover { border-color: var(--muted); color: var(--text); }
+        .ctrl-btn svg { width: 20px; height: 20px; fill: currentColor; }
+        .ctrl-btn.danger:hover { border-color: var(--red); color: var(--red); }
+        .play-btn {
+            background: var(--amber);
+            border-color: var(--amber);
+            color: #000;
+            width: 68px; height: 68px;
+            border-radius: 50%;
+        }
+        .play-btn:hover { transform: scale(1.05); opacity: 0.95; border-color: var(--amber); }
+        .play-btn svg { width: 28px; height: 28px; fill: currentColor; }
+
+        /* ── TOAST ── */
+        #toast {
+            position: fixed;
+            bottom: 28px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 10px 20px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 500;
+            pointer-events: none;
+            opacity: 0;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            z-index: 999;
+        }
+        #toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+        #toast.success { border-color: var(--amber); color: var(--amber); }
+        #toast.error { border-color: var(--red); color: var(--red); }
+
+        /* ── MODAL (edit slot name) ── */
+        .modal-overlay {
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.6);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 100;
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.2s;
+        }
+        .modal-overlay.open { opacity: 1; pointer-events: auto; }
+        .modal {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px 20px;
+            width: 90%; max-width: 320px;
+            transform: translateY(16px);
+            transition: transform 0.2s;
+        }
+        .modal-overlay.open .modal { transform: translateY(0); }
+        .modal h3 {
+            font-family: var(--display);
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: var(--text);
+        }
+        .modal input {
+            width: 100%;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-family: var(--body);
+            font-size: 0.95rem;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+        }
+        .modal input:focus { outline: none; border-color: var(--amber); }
+        .modal-btns { display: flex; gap: 8px; }
+        .modal-btns button {
+            flex: 1; padding: 10px;
+            border-radius: 8px; border: none; cursor: pointer;
+            font-family: var(--body); font-size: 0.85rem; font-weight: 600;
+        }
+        .modal-cancel { background: var(--surface2); color: var(--muted); }
+        .modal-confirm { background: var(--amber); color: #000; }
+
+        /* ── SECTION HIDDEN ── */
+        .hidden { display: none !important; }
+
+        /* ── COUNTDOWN OVERLAY ── */
+        #countdownOverlay {
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.85);
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            z-index: 50;
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        #countdownOverlay.show { opacity: 1; pointer-events: auto; }
+        #countdownNum {
+            font-family: var(--display);
+            font-size: 9rem;
+            font-weight: 700;
+            color: var(--amber);
+            line-height: 1;
+            animation: countPulse 1s ease-in-out;
+        }
+        @keyframes countPulse {
+            0%   { transform: scale(1.3); opacity: 0; }
+            30%  { transform: scale(1); opacity: 1; }
+            80%  { transform: scale(1); opacity: 1; }
+            100% { transform: scale(0.8); opacity: 0; }
+        }
+        #countdownLabel {
+            font-size: 0.85rem;
+            color: var(--muted);
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            margin-top: 8px;
+        }
+
+        /* scrollbar */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+<!-- COUNTDOWN OVERLAY -->
+<div id="countdownOverlay">
+    <div id="countdownNum">3</div>
+    <div id="countdownLabel">Bersiap...</div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- MODAL (slot name) -->
+<div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+        <h3>Nama Slot</h3>
+        <input type="text" id="slotNameInput" placeholder="cth: Tempo Run, Easy 5K" maxlength="16">
+        <div class="modal-btns">
+            <button class="modal-cancel" id="modalCancel">Batal</button>
+            <button class="modal-confirm" id="modalConfirm">Simpan</button>
+        </div>
+    </div>
+</div>
+
+<!-- HEADER -->
+<header>
+    <div class="app-title">Runbeat</div>
+    <div class="mode-pill">
+        <button id="btnModeInterval" class="active">Interval</button>
+        <button id="btnModeFree">Bebas</button>
+    </div>
+</header>
+
+<!-- MAIN DISPLAY -->
+<div class="card display-card">
+    <div class="spm-live dim" id="spmLive">—</div>
+    <div class="spm-label">langkah / menit</div>
+    <div class="timer-display" id="timerDisplay">00:00</div>
+    <div class="timer-label">sisa waktu</div>
+    <div class="progress-wrap">
+        <div class="progress-bar" id="progressBar"></div>
+    </div>
+    <div class="segment-info" id="segmentInfo"></div>
+</div>
+
+<!-- FREE MODE CARD -->
+<div class="card" id="freeModeCard">
+    <div class="section-title">SPM Bebas</div>
+    <div class="free-spm-row">
+        <button class="spm-nudge" id="spmDown">−</button>
+        <div class="free-spm-val" id="freeSpmVal">160</div>
+        <button class="spm-nudge" id="spmUp">+</button>
+    </div>
+    <!-- Pace Estimator integrated in free mode -->
+    <div style="margin-top:14px;">
+        <div class="section-title">Estimasi Pace</div>
+        <div class="stride-row" style="margin-top:0;">
+            <span class="stride-label">Panjang langkah (cm)</span>
+            <input type="number" class="stride-input" id="strideInput" value="90" min="50" max="150">
+        </div>
+        <div class="pace-grid" style="margin-top:8px;">
+            <div class="pace-box">
+                <div class="pace-val" id="paceMinKm">—</div>
+                <div class="pace-desc">menit / km</div>
+            </div>
+            <div class="pace-box">
+                <div class="pace-val" id="paceKmH">—</div>
+                <div class="pace-desc">km / jam</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- INTERVAL MODE CARDS -->
+<div id="intervalModeCards">
+    <!-- Segment Editor -->
+    <div class="card" id="segmentCard">
+        <div class="section-title">Rencana Segmen</div>
+        <div class="segment-list" id="segmentList"></div>
+        <button class="add-seg-btn" id="addSegBtn">+ Tambah Segmen</button>
+    </div>
+
+    <!-- Pace Estimator -->
+    <div class="card" id="paceCard">
+        <div class="section-title">Estimasi Pace</div>
+        <div class="stride-row">
+            <span class="stride-label">Panjang langkah (cm)</span>
+            <input type="number" class="stride-input" id="strideInputInterval" value="90" min="50" max="150">
+        </div>
+        <div class="pace-grid" style="margin-top:8px;" id="intervalPaceGrid">
+            <!-- filled by JS -->
+        </div>
+    </div>
+
+    <!-- Plan Manager -->
+    <div class="card" id="planCard">
+        <div class="section-title">Simpan Rencana</div>
+        <div class="plan-slots" id="planSlots"></div>
+        <div class="plan-actions">
+            <button class="plan-btn" id="savePlanBtn">Simpan ke Slot</button>
+            <button class="plan-btn primary" id="loadPlanBtn">Muat dari Slot</button>
+        </div>
+    </div>
+</div>
+
+<!-- CONTROLS -->
+<div class="card controls-card">
+    <!-- Reset segment timer -->
+    <button class="ctrl-btn" id="resetTimerBtn" title="Ulangi segmen ini">
+        <svg viewBox="0 0 24 24"><path d="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z" /></svg>
+    </button>
+
+    <!-- Play / Pause -->
+    <button class="ctrl-btn play-btn" id="playPauseBtn" title="Mulai / Jeda">
+        <svg viewBox="0 0 24 24" id="playIcon"><path d="M8,5.14V19.14L19,12.14L8,5.14Z"/></svg>
+    </button>
+
+    <!-- Clear All / Stop -->
+    <button class="ctrl-btn danger" id="clearBtn" title="Berhenti & Reset">
+        <svg viewBox="0 0 24 24"><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"/></svg>
+    </button>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    // ── Service Worker ──
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    // ── DOM refs ──
+    const $ = id => document.getElementById(id);
+    const D = {
+        spmLive:       $('spmLive'),
+        timerDisplay:  $('timerDisplay'),
+        progressBar:   $('progressBar'),
+        segmentInfo:   $('segmentInfo'),
+        segmentList:   $('segmentList'),
+        addSegBtn:     $('addSegBtn'),
+        playPauseBtn:  $('playPauseBtn'),
+        playIcon:      $('playIcon'),
+        resetTimerBtn: $('resetTimerBtn'),
+        clearBtn:      $('clearBtn'),
+        planSlots:     $('planSlots'),
+        savePlanBtn:   $('savePlanBtn'),
+        loadPlanBtn:   $('loadPlanBtn'),
+        btnModeInterval: $('btnModeInterval'),
+        btnModeFree:   $('btnModeFree'),
+        freeModeCard:  $('freeModeCard'),
+        intervalCards: $('intervalModeCards'),
+        freeSpmVal:    $('freeSpmVal'),
+        spmDown:       $('spmDown'),
+        spmUp:         $('spmUp'),
+        strideInput:   $('strideInput'),
+        strideInputI:  $('strideInputInterval'),
+        paceMinKm:     $('paceMinKm'),
+        paceKmH:       $('paceKmH'),
+        intervalPaceGrid: $('intervalPaceGrid'),
+        toast:         $('toast'),
+        countdown:     $('countdownOverlay'),
+        countdownNum:  $('countdownNum'),
+        modalOverlay:  $('modalOverlay'),
+        slotNameInput: $('slotNameInput'),
+        modalCancel:   $('modalCancel'),
+        modalConfirm:  $('modalConfirm'),
+    };
+
+    // ── Icons ──
+    const ICON = {
+        play:  '<path d="M8,5.14V19.14L19,12.14L8,5.14Z"/>',
+        pause: '<path d="M14,19H18V5H14M6,19H10V5H6V19Z"/>',
+    };
+
+    // ── State ──
+    const STORE  = 'runbeat_v1_slot_';
+    const NAMES  = 'runbeat_v1_name_';
+    const SLOTS  = 5;
+    let mode      = 'interval';    // 'interval' | 'free'
+    let selSlot   = null;
+    let freeSpm   = 160;
+    let audioCtx;
+    let toastTimer;
+
+    let workout = {
+        plan: [],
+        idx: -1,
+        remaining: 0,
+        totalSeg: 0,   // seconds total for current segment (for progress)
+        running: false,
+        paused: false,
+        mainTick: null,
+        beepTick: null,
+    };
+
+    // ── Audio ──
+    function getAudioCtx() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+    }
+
+    function playClick(volume = 0.6, freq = 1800, dur = 0.012) {
+        const ctx = getAudioCtx();
+        const now = ctx.currentTime;
+        const g   = ctx.createGain();
+        const osc = ctx.createOscillator();
+        g.connect(ctx.destination);
+        osc.connect(g);
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(volume, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.start(now);
+        osc.stop(now + dur + 0.005);
+    }
+
+    function playTone(freq, dur, type = 'sine', vol = 0.5) {
+        const ctx = getAudioCtx();
+        const now = ctx.currentTime;
+        const g   = ctx.createGain();
+        const osc = ctx.createOscillator();
+        g.connect(ctx.destination);
+        osc.connect(g);
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(vol, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.start(now);
+        osc.stop(now + dur + 0.01);
+    }
+
+    // Distinct countdown beeps: low mid high
+    function playCountBeep(n) {
+        if (n === 0) {
+            // GO! — two quick rising clicks
+            playTone(600, 0.06, 'square', 0.5);
+            setTimeout(() => playTone(900, 0.1, 'square', 0.55), 80);
+        } else {
+            // 3,2,1 — short dull thud, lower register
+            playTone(220, 0.08, 'triangle', 0.4);
+        }
+    }
+
+    function playSegmentChange() {
+        playTone(880, 0.08, 'square', 0.35);
+        setTimeout(() => playTone(1100, 0.12, 'square', 0.3), 100);
+    }
+
+    function playComplete() {
+        // Three gentle ascending tones
+        playTone(660, 0.12, 'sine', 0.4);
+        setTimeout(() => playTone(880, 0.12, 'sine', 0.35), 160);
+        setTimeout(() => playTone(1100, 0.18, 'sine', 0.3), 320);
+    }
+
+    function startClicks(spm) {
+        stopClicks();
+        if (spm <= 0) return;
+        const interval = 60000 / spm;
+        playClick();
+        workout.beepTick = setInterval(() => playClick(), interval);
+    }
+    function stopClicks() {
+        if (workout.beepTick) clearInterval(workout.beepTick);
+        workout.beepTick = null;
+    }
+
+    // ── Toast ──
+    function toast(msg, type = '') {
+        D.toast.textContent = msg;
+        D.toast.className   = 'show ' + type;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+            D.toast.className = '';
+        }, 2400);
+    }
+
+    // ── Countdown ──
+    function runCountdown(cb) {
+        D.countdown.classList.add('show');
+        let n = 3;
+        D.countdownNum.textContent = n;
+        D.countdownNum.style.animation = 'none';
+        void D.countdownNum.offsetWidth;
+        D.countdownNum.style.animation = '';
+        playCountBeep(n);
+
+        const iv = setInterval(() => {
+            n--;
+            if (n === 0) {
+                D.countdownNum.textContent = 'GO';
+                D.countdownNum.style.animation = 'none';
+                void D.countdownNum.offsetWidth;
+                D.countdownNum.style.animation = '';
+                playCountBeep(0);
+                setTimeout(() => {
+                    D.countdown.classList.remove('show');
+                    clearInterval(iv);
+                    cb();
+                }, 900);
+            } else {
+                D.countdownNum.textContent = n;
+                D.countdownNum.style.animation = 'none';
+                void D.countdownNum.offsetWidth;
+                D.countdownNum.style.animation = '';
+                playCountBeep(n);
+            }
+        }, 1000);
+    }
+
+    // ── Time formatting ──
+    function fmtTime(s) {
+        const m = Math.floor(s / 60);
+        const sec = s % 60;
+        return `${m < 10 ? '0' : ''}${m}:${sec < 10 ? '0' : ''}${sec}`;
+    }
+
+    // ── Pace calculation ──
+    function calcPace(spm, strideCm) {
+        if (!spm || !strideCm || spm <= 0 || strideCm <= 0) return { minKm: '—', kmh: '—' };
+        const strideM  = strideCm / 100;
+        const speedMs  = (spm * strideM) / 60;
+        const speedKmH = speedMs * 3.6;
+        const secPerKm = 1000 / speedMs;
+        const min      = Math.floor(secPerKm / 60);
+        const sec      = Math.round(secPerKm % 60);
+        return {
+            minKm: `${min}:${sec < 10 ? '0' : ''}${sec}`,
+            kmh:   speedKmH.toFixed(1),
+        };
+    }
+
+    // ── Free mode SPM ──
+    function updateFreePace() {
+        const s = +D.strideInput.value;
+        const p = calcPace(freeSpm, s);
+        D.paceMinKm.textContent = p.minKm;
+        D.paceKmH.textContent   = p.kmh + ' km/h';
+        D.freeSpmVal.textContent = freeSpm;
+        if (workout.running && mode === 'free') {
+            D.spmLive.textContent = freeSpm;
+        }
+    }
+
+    // ── Interval pace grid ──
+    function renderIntervalPaceGrid() {
+        const s = +D.strideInputI.value;
+        const segs = getSegmentsFromDOM();
+        if (segs.length === 0) {
+            D.intervalPaceGrid.innerHTML = '<div style="color:var(--muted);font-size:0.8rem;">Belum ada segmen.</div>';
+            return;
+        }
+        D.intervalPaceGrid.innerHTML = segs.map((seg, i) => {
+            const p = calcPace(seg.spm, s);
+            return `<div class="pace-box">
+                <div class="pace-val">${p.minKm}</div>
+                <div class="pace-desc">Seg ${i+1} · ${seg.spm} SPM</div>
+            </div>`;
+        }).join('');
+    }
+
+    // ── Segment DOM ──
+    function getSegmentsFromDOM() {
+        const rows = [];
+        D.segmentList.querySelectorAll('.segment-row').forEach(el => {
+            const spm = parseInt(el.querySelector('.spm-input').value, 10);
+            const dur = parseInt(el.querySelector('.dur-input').value, 10);
+            if (!isNaN(spm) && !isNaN(dur) && spm > 0 && dur > 0) rows.push({ spm, duration: dur });
+        });
+        return rows;
+    }
+
+    function createSegmentRow(spm = '', duration = '') {
+        const row = document.createElement('div');
+        row.className = 'segment-row';
+        row.innerHTML = `
+            <div class="input-group">
+                <span class="input-label">SPM</span>
+                <input type="number" class="seg-input spm-input" placeholder="170" value="${spm}" min="60" max="220">
+            </div>
+            <div class="input-group">
+                <span class="input-label">Menit</span>
+                <input type="number" class="seg-input dur-input" placeholder="10" value="${duration}" min="1" max="120">
+            </div>
+            <button class="del-btn" title="Hapus">✕</button>
+        `;
+        row.querySelector('.del-btn').addEventListener('click', () => {
+            row.remove();
+            renderIntervalPaceGrid();
+        });
+        row.querySelectorAll('.seg-input').forEach(inp => {
+            inp.addEventListener('input', renderIntervalPaceGrid);
+        });
+        D.segmentList.appendChild(row);
+        renderIntervalPaceGrid();
+    }
+
+    function highlightActiveSegment() {
+        D.segmentList.querySelectorAll('.segment-row').forEach((el, i) => {
+            el.classList.toggle('active-seg', i === workout.idx);
+        });
+    }
+
+    // ── Display updates ──
+    function renderDisplay() {
+        D.timerDisplay.textContent = fmtTime(workout.remaining);
+        // Progress
+        const pct = workout.totalSeg > 0
+            ? ((workout.totalSeg - workout.remaining) / workout.totalSeg) * 100
+            : 0;
+        D.progressBar.style.width = pct + '%';
+        D.progressBar.classList.toggle('active', workout.running);
+        // Segment dots
+        if (workout.plan.length > 1) {
+            D.segmentInfo.innerHTML = workout.plan.map((_, i) => {
+                return `<span class="seg-dot${i === workout.idx ? ' current' : ''}"></span>`;
+            }).join('');
+            D.segmentInfo.innerHTML += `<span style="color:var(--muted);font-size:0.7rem;margin-left:4px;">${workout.idx + 1}/${workout.plan.length}</span>`;
+        } else {
+            D.segmentInfo.innerHTML = '';
+        }
+    }
+
+    function setPlayIcon(isPause) {
+        D.playIcon.innerHTML = isPause ? ICON.pause : ICON.play;
+    }
+
+    // ── Workout logic ──
+    function tick() {
+        if (workout.paused || !workout.running) return;
+        if (workout.remaining > 0) {
+            workout.remaining--;
+        } else {
+            nextSegment();
+        }
+        renderDisplay();
+    }
+
+    function nextSegment() {
+        workout.idx++;
+        if (workout.idx >= workout.plan.length) {
+            finishWorkout();
+            return;
+        }
+        if (workout.idx > 0) playSegmentChange();
+        const seg = workout.plan[workout.idx];
+        workout.remaining = seg.durSec;
+        workout.totalSeg  = seg.durSec;
+        startClicks(seg.spm);
+        D.spmLive.textContent = seg.spm;
+        D.spmLive.classList.remove('dim');
+        highlightActiveSegment();
+    }
+
+    function beginWorkout() {
+        // Build plan
+        if (mode === 'interval') {
+            const segs = getSegmentsFromDOM();
+            if (segs.length === 0) { toast('Belum ada segmen yang valid.', 'error'); return; }
+            workout.plan = segs.map(s => ({ spm: s.spm, durSec: s.duration * 60 }));
+        } else {
+            workout.plan = [{ spm: freeSpm, durSec: 0 }]; // 0 = infinite
+        }
+        workout.running = true;
+        workout.paused  = false;
+        workout.idx     = -1;
+        if (workout.mainTick) clearInterval(workout.mainTick);
+        workout.mainTick = setInterval(tick, 1000);
+        nextSegment();
+        setPlayIcon(true);
+        // Disable editing during workout
+        D.segmentList.querySelectorAll('input, .del-btn').forEach(e => e.disabled = true);
+        D.addSegBtn.disabled = true;
+    }
+
+    function pauseResume() {
+        if (!workout.running) return;
+        workout.paused = !workout.paused;
+        if (workout.paused) {
+            stopClicks();
+            setPlayIcon(false);
+        } else {
+            getAudioCtx();
+            startClicks(workout.plan[workout.idx]?.spm);
+            setPlayIcon(true);
+        }
+    }
+
+    function finishWorkout() {
+        clearInterval(workout.mainTick);
+        stopClicks();
+        workout.running = false;
+        workout.paused  = false;
+        playComplete();
+        D.spmLive.textContent = '—';
+        D.spmLive.classList.add('dim');
+        setPlayIcon(false);
+        D.progressBar.style.width = '100%';
+        setTimeout(() => {
+            D.progressBar.style.width = '0%';
+            D.progressBar.classList.remove('active');
+        }, 1500);
+        D.segmentInfo.innerHTML = '';
+        highlightActiveSegment();
+        enableEditing();
+        toast('Latihan selesai!', 'success');
+    }
+
+    function clearAll() {
+        clearInterval(workout.mainTick);
+        stopClicks();
+        workout.running = false;
+        workout.paused  = false;
+        workout.plan    = [];
+        workout.idx     = -1;
+        workout.remaining = 0;
+        D.timerDisplay.textContent = '00:00';
+        D.progressBar.style.width  = '0%';
+        D.progressBar.classList.remove('active');
+        D.spmLive.textContent = '—';
+        D.spmLive.classList.add('dim');
+        D.segmentInfo.innerHTML = '';
+        setPlayIcon(false);
+        enableEditing();
+        if (mode === 'interval') {
+            D.segmentList.innerHTML = '';
+            createSegmentRow();
+        }
+        highlightActiveSegment();
+    }
+
+    function enableEditing() {
+        D.segmentList.querySelectorAll('input, .del-btn').forEach(e => e.disabled = false);
+        D.addSegBtn.disabled = false;
+    }
+
+    function resetTimer() {
+        if (workout.running && workout.idx >= 0) {
+            const seg = workout.plan[workout.idx];
+            workout.remaining = seg.durSec;
+            workout.totalSeg  = seg.durSec;
+            renderDisplay();
+        }
+    }
+
+    // Free mode: infinite tick (no countdown)
+    function startFreeDirect() {
+        workout.plan    = [{ spm: freeSpm, durSec: Infinity }];
+        workout.running = true;
+        workout.paused  = false;
+        workout.idx     = 0;
+        workout.remaining = 0;
+        workout.totalSeg  = 0;
+        startClicks(freeSpm);
+        D.spmLive.textContent = freeSpm;
+        D.spmLive.classList.remove('dim');
+        D.timerDisplay.textContent = '∞';
+        setPlayIcon(true);
+        // No tick interval for free mode
+    }
+
+    // ── Plan slots ──
+    let pendingSlotAction = null; // 'save' | 'rename'
+
+    function getSlotName(i) {
+        return localStorage.getItem(NAMES + i) || '';
+    }
+    function setSlotName(i, name) {
+        localStorage.setItem(NAMES + i, name);
+    }
+
+    function renderSlots() {
+        D.planSlots.innerHTML = '';
+        for (let i = 1; i <= SLOTS; i++) {
+            const filled = !!localStorage.getItem(STORE + i);
+            const name   = getSlotName(i);
+            const btn    = document.createElement('button');
+            btn.className = 'slot-btn' + (filled ? ' filled' : '') + (selSlot === i ? ' selected' : '');
+            btn.dataset.slot = i;
+            btn.innerHTML = `<span class="slot-num">${i}</span><span class="slot-name">${name || (filled ? 'Tersimpan' : '—')}</span>`;
+            btn.addEventListener('click', () => { selSlot = i; renderSlots(); });
+            btn.addEventListener('dblclick', () => openRenameModal(i));
+            D.planSlots.appendChild(btn);
+        }
+    }
+
+    function openRenameModal(slotNum) {
+        selSlot = slotNum;
+        D.slotNameInput.value = getSlotName(slotNum);
+        D.slotNameInput.placeholder = 'cth: Tempo Run, Easy 5K';
+        pendingSlotAction = 'rename';
+        D.modalOverlay.classList.add('open');
+        setTimeout(() => D.slotNameInput.focus(), 200);
+    }
+
+    function savePlan() {
+        if (!selSlot) { toast('Pilih slot dulu.', 'error'); return; }
+        const segs = getSegmentsFromDOM();
+        if (segs.length === 0) { toast('Segmen tidak valid.', 'error'); return; }
+        const existing = !!localStorage.getItem(STORE + selSlot);
+        if (existing) {
+            // inline confirm via toast — just save, user already selected slot
+        }
+        localStorage.setItem(STORE + selSlot, JSON.stringify(segs));
+        renderSlots();
+        toast(`Tersimpan di Slot ${selSlot}`, 'success');
+    }
+
+    function loadPlan() {
+        if (!selSlot) { toast('Pilih slot dulu.', 'error'); return; }
+        const data = localStorage.getItem(STORE + selSlot);
+        if (!data) { toast(`Slot ${selSlot} kosong.`, 'error'); return; }
+        const segs = JSON.parse(data);
+        D.segmentList.innerHTML = '';
+        segs.forEach(s => createSegmentRow(s.spm, s.duration));
+        toast(`Rencana Slot ${selSlot} dimuat`, 'success');
+    }
+
+    // ── Mode switching ──
+    function switchMode(m) {
+        mode = m;
+        D.btnModeInterval.classList.toggle('active', m === 'interval');
+        D.btnModeFree.classList.toggle('active', m === 'free');
+        D.freeModeCard.classList.toggle('hidden', m !== 'free');
+        D.intervalCards.classList.toggle('hidden', m !== 'interval');
+        clearAll();
+    }
+
+    // ── Event listeners ──
+    D.addSegBtn.addEventListener('click', () => createSegmentRow());
+
+    D.playPauseBtn.addEventListener('click', () => {
+        if (!workout.running) {
+            getAudioCtx(); // unlock audio
+            if (mode === 'free') {
+                runCountdown(() => startFreeDirect());
+            } else {
+                runCountdown(() => beginWorkout());
+            }
+        } else {
+            pauseResume();
+        }
+    });
+
+    D.resetTimerBtn.addEventListener('click', resetTimer);
+    D.clearBtn.addEventListener('click', clearAll);
+
+    D.spmDown.addEventListener('click', () => {
+        if (freeSpm > 60) { freeSpm--; updateFreePace(); }
+        if (workout.running && mode === 'free') {
+            workout.plan[0].spm = freeSpm;
+            startClicks(freeSpm);
+            D.spmLive.textContent = freeSpm;
+        }
+    });
+    D.spmUp.addEventListener('click', () => {
+        if (freeSpm < 220) { freeSpm++; updateFreePace(); }
+        if (workout.running && mode === 'free') {
+            workout.plan[0].spm = freeSpm;
+            startClicks(freeSpm);
+            D.spmLive.textContent = freeSpm;
+        }
+    });
+
+    D.strideInput.addEventListener('input', updateFreePace);
+    D.strideInputI.addEventListener('input', renderIntervalPaceGrid);
+
+    D.savePlanBtn.addEventListener('click', savePlan);
+    D.loadPlanBtn.addEventListener('click', loadPlan);
+
+    D.btnModeInterval.addEventListener('click', () => switchMode('interval'));
+    D.btnModeFree.addEventListener('click', () => switchMode('free'));
+
+    // Modal
+    D.modalCancel.addEventListener('click', () => D.modalOverlay.classList.remove('open'));
+    D.modalConfirm.addEventListener('click', () => {
+        if (pendingSlotAction === 'rename') {
+            setSlotName(selSlot, D.slotNameInput.value.trim());
+            renderSlots();
+            toast('Nama slot diperbarui', 'success');
+        }
+        D.modalOverlay.classList.remove('open');
+    });
+    D.modalOverlay.addEventListener('click', e => {
+        if (e.target === D.modalOverlay) D.modalOverlay.classList.remove('open');
+    });
+
+    // ── Init ──
+    switchMode('interval');
+    createSegmentRow();
+    renderSlots();
+    updateFreePace();
+    renderIntervalPaceGrid();
+});
+</script>
+</body>
+</html>
